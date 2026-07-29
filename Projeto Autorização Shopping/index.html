@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Shopping Popular Mario Ribeiro da Silveira • Autorizações</title>
+
+<!-- ══ PWA: atalho no celular como app ══ -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#06263f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Autorizações">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+<!-- ══ Supabase (banco de dados) ══ -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<style>
+:root{
+  --ink:#0b1f2a;
+  --navy:#0a3d62;
+  --navy-deep:#06263f;
+  --teal:#1a9e8f;
+  --teal-soft:#e6f5f2;
+  --danger:#c0392b;
+  --amber:#d98014;
+  --surface:#f2f6f9;
+  --line:#dbe3ec;
+  --muted:#6b7c8f;
+  --radius:14px;
+  --shadow:0 1px 2px rgba(11,31,42,.05), 0 8px 24px rgba(11,31,42,.06);
+  --shadow-lg:0 24px 60px rgba(6,38,63,.28);
+  --sidebar-w:250px;
+  --mono:'IBM Plex Mono', ui-monospace, monospace;
+}
+*{box-sizing:border-box}
+body{font-family:'Sora',sans-serif;background:var(--surface);color:var(--ink);margin:0;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:700;letter-spacing:-.025em;margin:0}
+.eyebrow{font:600 .7rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+.protocolo{font-family:var(--mono);font-weight:600;letter-spacing:-.02em}
+.page{display:none}
+.page.active{display:block}
+
+/* ---------------- Login / Config ---------------- */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(1200px 600px at 15% 10%, #14507e 0%, var(--navy-deep) 55%, #041a2c 100%)}
+.login-card{width:100%;max-width:440px;background:#fff;border-radius:20px;padding:34px;box-shadow:var(--shadow-lg)}
+.login-logo{background:var(--navy-deep);border-radius:14px;padding:12px 16px;display:inline-flex;margin-bottom:18px}
+.login-logo img{height:38px;display:block}
+.auth-tabs{display:flex;gap:6px;background:var(--surface);border-radius:11px;padding:4px;margin-bottom:18px}
+.auth-tabs button{flex:1;border:0;background:transparent;border-radius:8px;padding:8px;font:600 .82rem 'Sora';color:var(--muted);cursor:pointer}
+.auth-tabs button.active{background:#fff;color:var(--navy);box-shadow:var(--shadow)}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:.55rem;
+  border:1px solid var(--line);border-radius:9px;background:#fff;font:600 .85rem 'Sora';color:#3c4043;cursor:pointer}
+.btn-google:hover{background:#f7fafc}
+.auth-sep{display:flex;align-items:center;gap:10px;margin:14px 0;color:#9aabbc;font-size:.72rem}
+.auth-sep::before,.auth-sep::after{content:'';flex:1;height:1px;background:var(--line)}
+.link-mini{background:none;border:0;padding:0;font-size:.78rem;color:var(--teal);cursor:pointer;text-decoration:underline}
+.db-badge{display:flex;align-items:center;gap:7px;font-size:.72rem;border-radius:9px;padding:7px 11px;margin-bottom:14px}
+.db-badge.ok{background:var(--teal-soft);color:#12766a}
+.db-badge.err{background:#fdecea;color:var(--danger)}
+.cfg-steps{background:var(--surface);border-radius:11px;padding:14px;font-size:.78rem;line-height:1.9;margin-bottom:16px}
+.cfg-steps a{color:var(--teal)}
+
+/* ---------------- Layout ---------------- */
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar-w);background:var(--navy-deep);color:#cfe0ec;
+  display:flex;flex-direction:column;z-index:1040;transition:transform .25s ease}
+.sidebar-brand{padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.09);line-height:1.25}
+.sidebar-brand img{height:30px;display:block;margin-bottom:8px}
+.sidebar-brand strong{color:#fff;font-size:.95rem}
+.sidebar-brand small{color:#7ea6c4;font-size:.7rem}
+.sidebar .nav-link{color:#b7cfe2;border-radius:10px;padding:10px 12px;margin-bottom:3px;font-size:.9rem;
+  display:flex;align-items:center;gap:10px}
+.sidebar .nav-link i{width:16px;text-align:center;opacity:.75}
+.sidebar .nav-link:hover{background:rgba(255,255,255,.07);color:#fff}
+.sidebar .nav-link.active{background:var(--teal);color:#fff}
+.sidebar .nav-link.active i{opacity:1}
+.nav-count{margin-left:auto;background:rgba(255,255,255,.14);border-radius:20px;padding:1px 8px;font:600 .7rem var(--mono)}
+.sidebar-foot{margin-top:auto;padding:14px;border-top:1px solid rgba(255,255,255,.09)}
+.app-content{margin-left:var(--sidebar-w);padding:32px 32px 64px}
+.topbar{display:none}
+.page-head{margin-bottom:26px}
+.page-head p{color:var(--muted);margin:6px 0 0;font-size:.9rem}
+
+.card{border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);background:#fff}
+.btn-primary{background:var(--navy);border-color:var(--navy)}
+.btn-primary:hover{background:var(--navy-deep);border-color:var(--navy-deep)}
+.btn-teal{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn-teal:hover{background:#15887b;border-color:#15887b;color:#fff}
+.form-label{font-size:.82rem;font-weight:600;color:#3d4f61;margin-bottom:5px}
+.form-control,.form-select{border-color:var(--line);border-radius:9px;padding:.5rem .75rem}
+.form-control:focus,.form-select:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(26,158,143,.15)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+
+/* ---------------- Quadro de hoje ---------------- */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.auth-card{background:#fff;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:var(--radius);
+  padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.auth-card.andamento{border-left-color:var(--teal)}
+.auth-card.agendado{border-left-color:var(--navy)}
+.auth-card.encerrado{border-left-color:var(--line);opacity:.62}
+.auth-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.loja-tag{font:600 1.35rem/1 var(--mono);color:var(--navy);letter-spacing:-.03em}
+.loja-tag span{font:500 .65rem var(--mono);color:var(--muted);display:block;letter-spacing:.1em}
+.pill{font-size:.68rem;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.pill.andamento{background:var(--teal-soft);color:#12766a}
+.pill.agendado{background:#e8f0f7;color:var(--navy)}
+.pill.encerrado{background:#eef1f4;color:var(--muted)}
+.auth-servico{font-weight:600;font-size:1rem;line-height:1.3}
+.auth-meta{font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.auth-meta i{width:14px;color:#9aabbc}
+.auth-acoes{display:flex;gap:6px;border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
+
+.empty{text-align:center;padding:56px 20px;color:var(--muted)}
+.empty i{font-size:2rem;color:#c3cfda;margin-bottom:12px;display:block}
+
+/* ---------------- Faixa de horário ---------------- */
+.faixa{height:5px;background:#eef2f6;border-radius:3px;overflow:hidden;position:relative}
+.faixa i{position:absolute;top:0;bottom:0;background:var(--teal);border-radius:3px}
+.faixa-label{display:flex;justify-content:space-between;font:500 .68rem var(--mono);color:var(--muted);margin-top:4px}
+
+/* ---------------- Tabela ---------------- */
+.table>:not(caption)>*>*{padding:.85rem .75rem}
+thead th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;
+  background:#f7fafc;border-bottom:1px solid var(--line)}
+.filtro-chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 14px;font-size:.8rem;cursor:pointer;color:#48576a}
+.chip.active{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* ---------------- Ajudantes ---------------- */
+.ajudante-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.ajudante-row .form-control{flex:1}
+
+/* ---------------- Toasts ---------------- */
+.toast-container{position:fixed;top:20px;right:20px;z-index:9999;max-width:min(380px,90vw)}
+.custom-toast{background:#fff;padding:14px 18px;border-radius:12px;box-shadow:var(--shadow-lg);display:flex;
+  align-items:center;gap:12px;margin-bottom:10px;border-left:5px solid var(--teal);animation:slideIn .3s ease-out;font-size:.88rem}
+.custom-toast.out{animation:slideOut .25s ease-in forwards}
+@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes slideOut{to{transform:translateX(110%);opacity:0}}
+
+/* ---------------- Calendário ---------------- */
+.fc{font-size:.85rem}
+.fc .fc-button-primary{background:var(--navy);border-color:var(--navy);text-transform:none}
+.fc .fc-button-primary:not(:disabled).fc-button-active{background:var(--teal);border-color:var(--teal)}
+.fc .fc-daygrid-day.fc-day-today{background:rgba(26,158,143,.09)}
+.fc .fc-toolbar-title{font-size:1.15rem;font-weight:700}
+.fc-event{border-radius:4px;padding:1px 4px;font-size:.72rem;cursor:pointer}
+
+/* ---------------- Documento (impressão) — modelo PREVMOC ---------------- */
+#docPrint{display:none}
+.folha{width:210mm;min-height:296mm;padding:16mm 16mm 30mm;background:#fff;margin:0 auto;color:#000;
+  font-family:'Times New Roman', Times, serif;font-size:12pt;line-height:1.55;position:relative;
+  border:1px solid var(--line)}
+.folha + .folha{margin-top:10mm}
+.folha-head{text-align:center;margin-bottom:12mm}
+.folha-logo{font-family:'Sora',sans-serif;font-weight:700;font-size:22pt;color:#1a7fa8;letter-spacing:-.02em}
+.folha-logo small{display:block;font-size:7.5pt;color:#4a7a8c;font-weight:400;letter-spacing:0;line-height:1.35;margin-top:2px}
+.folha-titulo{text-align:center;font-weight:bold;font-size:13pt;margin:0 0 9mm;font-family:'Times New Roman',serif}
+.folha p{margin:0 0 4mm}
+.obs-box{border:1px solid #000;padding:5mm;margin:9mm 0 0}
+.obs-box h4{font-size:12pt;font-weight:bold;margin:0 0 3mm;font-family:'Times New Roman',serif}
+.obs-box ul{margin:0;padding-left:5mm;list-style:none}
+.obs-box li{margin-bottom:2.5mm;text-indent:-4mm;padding-left:4mm}
+.assinatura{margin-top:20mm;text-align:center}
+.assinatura .linha{border-top:1px solid #000;width:80mm;margin:0 auto 2mm}
+.folha-foot{position:absolute;left:16mm;right:16mm;bottom:9mm;text-align:center;font-size:7.5pt;color:#7a8b96;line-height:1.5}
+.doc-viewer{background:#5b6b7a;padding:24px 12px;border-radius:var(--radius)}
+
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  body > *{display:none !important}
+  #docPrint{display:block !important}
+  .folha{border:0;margin:0;box-shadow:none;page-break-after:always;width:210mm;min-height:297mm}
+  .folha:last-child{page-break-after:auto}
+}
+
+/* ---------------- Responsivo ---------------- */
+@media (max-width:991px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .app-content{margin-left:0;padding:16px 16px 48px}
+  .topbar{display:flex;align-items:center;gap:12px;background:var(--navy-deep);color:#fff;padding:12px 16px;
+    position:sticky;top:0;z-index:1030}
+  .topbar .btn{border-color:rgba(255,255,255,.3);color:#fff}
+  .backdrop{position:fixed;inset:0;background:rgba(6,38,63,.5);z-index:1035}
+  .folha{width:100%;padding:8mm 6mm 24mm;font-size:10pt}
+  .doc-viewer{padding:10px 6px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<!-- ==================== CONFIGURAÇÃO DO BANCO ==================== -->
+<div id="cfgPage" class="page">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo"><img src="data:image/jpeg;base64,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" alt="Âncora Serviços"></div>
+      <div class="eyebrow mb-2">Configuração</div>
+      <h3 class="mb-1">Conectar ao banco de dados</h3>
+      <p class="text-muted mb-3" style="font-size:.85rem">Insira as credenciais do seu projeto Supabase. Elas ficam salvas apenas neste dispositivo.</p>
+
+      <div class="cfg-steps">
+        <strong>Onde encontrar:</strong><br>
+        1. <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a> → seu projeto<br>
+        2. <strong>Settings → API</strong><br>
+        3. Copie a <strong>Project URL</strong> e a <strong>anon public key</strong><br>
+        4. Rode o arquivo <strong>supabase_setup.sql</strong> no SQL Editor
+      </div>
+
+      <div id="cfgErro" class="alert alert-danger py-2 d-none" style="font-size:.84rem"></div>
+
+      <label class="form-label" for="cfgUrl">Project URL</label>
+      <input type="url" id="cfgUrl" class="form-control mb-3 protocolo" placeholder="https://xxxx.supabase.co" style="font-size:.82rem">
+      <label class="form-label" for="cfgKey">Anon key (public)</label>
+      <input type="text" id="cfgKey" class="form-control mb-3 protocolo" placeholder="eyJhbGciOiJIUzI1..." style="font-size:.82rem">
+
+      <button class="btn btn-teal w-100 py-2" id="btnCfgSalvar"><i class="fas fa-database me-2"></i>Conectar</button>
+      <div class="text-center mt-3">
+        <button class="link-mini" id="btnDemo">Usar modo demonstração (sem banco, dados só neste aparelho)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== LOGIN / CADASTRO / RECUPERAÇÃO ==================== -->
+<div id="loginPage" class="page">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo"><img src="data:image/jpeg;base64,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" alt="Âncora Serviços"></div>
+      <div class="eyebrow mb-2">Shopping Popular</div>
+      <h3 class="mb-1">Mario Ribeiro da Silveira</h3>
+      <p class="text-muted mb-3" style="font-size:.85rem">Controle de autorizações de manutenção</p>
+
+      <div class="db-badge ok d-none" id="dbBadgeOk"><i class="fas fa-database"></i><span>Banco conectado — Supabase</span></div>
+      <div class="db-badge err d-none" id="dbBadgeDemo"><i class="fas fa-database"></i><span>Modo demonstração — sem banco de dados</span></div>
+
+      <div class="auth-tabs" id="authTabs">
+        <button type="button" class="active" data-aba="entrar">Entrar</button>
+        <button type="button" data-aba="cadastro">Criar conta</button>
+      </div>
+
+      <!-- Entrar -->
+      <form id="loginForm" novalidate>
+        <label class="form-label" for="loginEmail">E-mail</label>
+        <input type="email" id="loginEmail" class="form-control mb-3" autocomplete="username" placeholder="voce@shopping.com.br">
+        <label class="form-label" for="loginSenha">Senha</label>
+        <input type="password" id="loginSenha" class="form-control mb-2" autocomplete="current-password" placeholder="••••••••">
+        <div class="text-end mb-3"><button type="button" class="link-mini" id="btnEsqueci">Esqueci minha senha</button></div>
+        <div id="loginErro" class="alert alert-danger py-2 d-none" style="font-size:.84rem"></div>
+        <button type="submit" class="btn btn-primary w-100 py-2" id="btnEntrar">Entrar</button>
+        <div class="auth-sep">ou</div>
+        <button type="button" class="btn-google" id="btnGoogle">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"/></svg>
+          Entrar com Google
+        </button>
+        <p class="text-center text-muted mt-3 mb-0 d-none" id="dicaDemo" style="font-size:.72rem">
+          Demonstração — Gerência: admin@shopping.com.br / admin123<br>Portaria: portaria@shopping.com.br / portaria123
+        </p>
+      </form>
+
+      <!-- Criar conta -->
+      <form id="signupForm" class="d-none" novalidate>
+        <label class="form-label" for="supNome">Nome completo</label>
+        <input type="text" id="supNome" class="form-control mb-3" placeholder="Seu nome" autocomplete="name">
+        <label class="form-label" for="supEmail">E-mail</label>
+        <input type="email" id="supEmail" class="form-control mb-3" placeholder="voce@email.com" autocomplete="username">
+        <label class="form-label" for="supSenha">Senha (mín. 6 caracteres)</label>
+        <input type="password" id="supSenha" class="form-control mb-3" autocomplete="new-password" placeholder="••••••••">
+        <label class="form-label" for="supSenha2">Confirmar senha</label>
+        <input type="password" id="supSenha2" class="form-control mb-3" autocomplete="new-password" placeholder="••••••••">
+        <div id="supErro" class="alert alert-danger py-2 d-none" style="font-size:.84rem"></div>
+        <div id="supOk" class="alert alert-success py-2 d-none" style="font-size:.84rem"></div>
+        <button type="submit" class="btn btn-teal w-100 py-2" id="btnCadastrar">Criar conta</button>
+        <div class="auth-sep">ou</div>
+        <button type="button" class="btn-google" id="btnGoogle2">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"/></svg>
+          Cadastrar com Google
+        </button>
+        <p class="text-muted mt-3 mb-0" style="font-size:.72rem">Contas novas entram como <strong>Portaria</strong> (consulta). A Gerência é definida pelo administrador no banco de dados.</p>
+      </form>
+
+      <!-- Esqueci a senha -->
+      <form id="recForm" class="d-none" novalidate>
+        <p style="font-size:.85rem" class="text-muted">Informe o e-mail cadastrado. Você receberá um link para criar uma nova senha.</p>
+        <label class="form-label" for="recEmail">E-mail</label>
+        <input type="email" id="recEmail" class="form-control mb-3" placeholder="voce@email.com" autocomplete="username">
+        <div id="recErro" class="alert alert-danger py-2 d-none" style="font-size:.84rem"></div>
+        <div id="recOk" class="alert alert-success py-2 d-none" style="font-size:.84rem"></div>
+        <button type="submit" class="btn btn-primary w-100 py-2">Enviar link de recuperação</button>
+        <div class="text-center mt-3"><button type="button" class="link-mini" id="btnVoltarLogin">Voltar para o login</button></div>
+      </form>
+
+      <!-- Nova senha (aberto pelo link do e-mail) -->
+      <form id="novaSenhaForm" class="d-none" novalidate>
+        <p style="font-size:.85rem" class="text-muted">Defina sua nova senha de acesso.</p>
+        <label class="form-label" for="npSenha">Nova senha (mín. 6 caracteres)</label>
+        <input type="password" id="npSenha" class="form-control mb-3" autocomplete="new-password" placeholder="••••••••">
+        <label class="form-label" for="npSenha2">Confirmar nova senha</label>
+        <input type="password" id="npSenha2" class="form-control mb-3" autocomplete="new-password" placeholder="••••••••">
+        <div id="npErro" class="alert alert-danger py-2 d-none" style="font-size:.84rem"></div>
+        <button type="submit" class="btn btn-teal w-100 py-2">Salvar nova senha</button>
+      </form>
+
+      <div class="text-center mt-3">
+        <button class="link-mini" id="btnReconfig" style="color:#9aabbc">Reconfigurar banco de dados</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APP ==================== -->
+<div id="appPage" class="page">
+  <div class="topbar">
+    <button class="btn btn-sm btn-outline-light" id="btnMenu" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
+    <strong style="font-size:.9rem">Autorizações</strong>
+  </div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <img src="data:image/jpeg;base64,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" alt="Âncora Serviços">
+      <strong>Shopping Popular</strong><br>
+      <small>Mario Ribeiro da Silveira</small>
+    </div>
+    <nav class="nav flex-column p-2" id="mainNav">
+      <a class="nav-link" href="#hoje" data-page="hoje"><i class="fas fa-bolt"></i>Hoje<span class="nav-count" id="countHoje">0</span></a>
+      <a class="nav-link" href="#calendario" data-page="calendario"><i class="fas fa-calendar-days"></i>Calendário</a>
+      <a class="nav-link" href="#lista" data-page="lista"><i class="fas fa-folder-open"></i>Arquivo</a>
+      <a class="nav-link" href="#nova" data-page="nova" data-gerencia><i class="fas fa-file-circle-plus"></i>Nova solicitação</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="small mb-2 px-1" style="color:#7ea6c4;font-size:.75rem" id="usuarioAtivo"></div>
+      <button class="btn btn-sm btn-outline-light w-100 mb-2 d-none" id="btnInstalar"><i class="fas fa-mobile-screen me-2"></i>Instalar no celular</button>
+      <button class="btn btn-sm btn-outline-light w-100" id="btnSair"><i class="fas fa-right-from-bracket me-2"></i>Sair</button>
+    </div>
+  </aside>
+
+  <main class="app-content">
+
+    <!-- ---------- HOJE ---------- -->
+    <section id="section-hoje" class="content-section">
+      <div class="page-head">
+        <div class="eyebrow" id="hojeData"></div>
+        <h2 class="mt-1">Autorizações de hoje</h2>
+        <p>Quem está autorizado a executar serviço agora, sem precisar rolar o grupo do WhatsApp.</p>
+      </div>
+      <div class="card p-3 mb-3">
+        <input type="search" id="buscaHoje" class="form-control" placeholder="Buscar por loja, lojista ou serviço">
+      </div>
+      <div class="board" id="boardHoje"></div>
+      <div id="hojeVazio" class="empty card d-none">
+        <i class="fas fa-mug-hot"></i>
+        Nenhuma autorização vigente hoje.
+      </div>
+    </section>
+
+    <!-- ---------- CALENDÁRIO ---------- -->
+    <section id="section-calendario" class="content-section d-none">
+      <div class="page-head">
+        <div class="eyebrow">Visão geral</div>
+        <h2 class="mt-1">Calendário</h2>
+        <p>Cada autorização ocupa todos os dias do período solicitado. Clique para abrir o documento.</p>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3"><div class="card p-3"><div class="protocolo" style="font-size:1.7rem;color:var(--navy)" id="kpiHoje">0</div><div class="eyebrow" style="color:var(--muted)">Vigentes hoje</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card p-3"><div class="protocolo" style="font-size:1.7rem;color:var(--navy)" id="kpiSemana">0</div><div class="eyebrow" style="color:var(--muted)">Próximos 7 dias</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card p-3"><div class="protocolo" style="font-size:1.7rem;color:var(--navy)" id="kpiTotal">0</div><div class="eyebrow" style="color:var(--muted)">Emitidas em <span id="anoKpi"></span></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card p-3"><div class="protocolo" style="font-size:1.7rem;color:var(--navy)" id="kpiLojas">0</div><div class="eyebrow" style="color:var(--muted)">Lojas atendidas</div></div></div>
+      </div>
+      <div class="card p-3"><div id="calendar"></div></div>
+    </section>
+
+    <!-- ---------- ARQUIVO ---------- -->
+    <section id="section-lista" class="content-section d-none">
+      <div class="page-head">
+        <div class="eyebrow">Histórico</div>
+        <h2 class="mt-1">Arquivo de autorizações</h2>
+        <p>Todas as autorizações emitidas, salvas no banco de dados.</p>
+      </div>
+      <div class="card p-3 mb-3">
+        <div class="row g-2 align-items-center">
+          <div class="col-lg-6"><input type="search" id="busca" class="form-control" placeholder="Buscar por nº, loja, lojista ou serviço"></div>
+          <div class="col-lg-6">
+            <div class="filtro-chips justify-content-lg-end">
+              <button class="chip active" data-filtro="todas">Todas</button>
+              <button class="chip" data-filtro="vigentes">Vigentes</button>
+              <button class="chip" data-filtro="futuras">Futuras</button>
+              <button class="chip" data-filtro="encerradas">Encerradas</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card p-0 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr><th>Nº</th><th>Período</th><th>Horário</th><th>Loja</th><th>Lojista</th><th>Serviço</th><th class="text-end">Ações</th></tr>
+            </thead>
+            <tbody id="tabelaAuth"></tbody>
+          </table>
+        </div>
+        <div id="listaVazia" class="empty d-none"></div>
+      </div>
+    </section>
+
+    <!-- ---------- NOVA ---------- -->
+    <section id="section-nova" class="content-section d-none">
+      <div class="page-head">
+        <div class="eyebrow">Emissão</div>
+        <h2 class="mt-1">Nova solicitação</h2>
+        <p>Os dados abaixo montam a solicitação, o termo de compromisso e a autorização da Gerência — no mesmo formato do documento oficial.</p>
+      </div>
+
+      <form id="formAuth" novalidate>
+        <div class="card p-4 mb-3">
+          <div class="eyebrow mb-3">1 · Permissionário</div>
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label" for="fNumero">Solicitação nº *</label>
+              <div class="input-group">
+                <input type="number" id="fNumero" class="form-control protocolo" min="1">
+                <span class="input-group-text protocolo" id="fAno"></span>
+              </div>
+              <div class="invalid-feedback">Informe o número.</div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label" for="fNomeLojista">Nome do permissionário *</label>
+              <input type="text" id="fNomeLojista" class="form-control" placeholder="Ex.: Camilla Thaina Araújo Ribeiro">
+              <div class="invalid-feedback">Informe o nome.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="fCpf">CPF</label>
+              <input type="text" id="fCpf" class="form-control protocolo" placeholder="000.000.000-00" inputmode="numeric" maxlength="14">
+              <div class="d-none mt-1" id="cpfAviso" style="font-size:.75rem;color:var(--amber)">
+                <i class="fas fa-triangle-exclamation me-1"></i>Os dígitos não conferem. Confira, mas dá para emitir assim.
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="fLoja">Loja(s) nº *</label>
+              <input type="text" id="fLoja" class="form-control" placeholder="Ex.: 249 ou 152, 153">
+              <div class="invalid-feedback">Informe a loja.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-4 mb-3">
+          <div class="eyebrow mb-3">2 · Serviço</div>
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="fServico">Serviço solicitado *</label>
+              <input type="text" id="fServico" class="form-control" placeholder="Ex.: RETIRAR MERCADORIAS" list="servicosComuns">
+              <datalist id="servicosComuns">
+                <option value="RETIRAR MERCADORIAS"><option value="MONTAR PAINEL"><option value="PINTURA DA LOJA">
+                <option value="TROCA DE PISO"><option value="INSTALAÇÃO ELÉTRICA"><option value="MONTAGEM DE PRATELEIRAS">
+                <option value="LIMPEZA GERAL"><option value="TROCA DE VITRINE"><option value="MANUTENÇÃO DE FORRO">
+              </datalist>
+              <div class="invalid-feedback">Descreva o serviço.</div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="fDataInicio">Início *</label>
+              <input type="date" id="fDataInicio" class="form-control">
+              <div class="invalid-feedback">Escolha a data.</div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="fDataFim">Fim *</label>
+              <input type="date" id="fDataFim" class="form-control">
+              <div class="invalid-feedback">Escolha a data.</div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="fHoraInicio">Das *</label>
+              <input type="time" id="fHoraInicio" class="form-control" value="15:00">
+              <div class="invalid-feedback">Informe o horário.</div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="fHoraFim">Às *</label>
+              <input type="time" id="fHoraFim" class="form-control" value="20:00">
+              <div class="invalid-feedback">Informe o horário.</div>
+            </div>
+            <div class="col-12">
+              <div class="alert mb-0 py-2 px-3" id="periodoHint" style="background:var(--teal-soft);border:1px solid #bfe4de;color:#12766a;font-size:.85rem"></div>
+            </div>
+            <div class="col-12 d-none" id="conflitoBox">
+              <div class="alert alert-warning mb-0 py-2 px-3" style="font-size:.85rem" id="conflitoTexto"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-4 mb-3">
+          <div class="eyebrow mb-3">3 · Ajudantes</div>
+          <div id="ajudantesLista"></div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAddAjudante">
+            <i class="fas fa-plus me-1"></i>Adicionar ajudante
+          </button>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+          <button type="submit" class="btn btn-teal px-4" id="btnEmitir"><i class="fas fa-file-circle-check me-2"></i>Emitir autorização</button>
+          <button type="reset" class="btn btn-outline-secondary">Limpar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ---------- DOCUMENTO ---------- -->
+    <section id="section-doc" class="content-section d-none">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div class="page-head mb-0">
+          <div class="eyebrow">Documento emitido</div>
+          <h2 class="mt-1" id="docTitulo"></h2>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="btn btn-outline-secondary btn-sm" id="btnVoltarDoc"><i class="fas fa-arrow-left me-1"></i>Voltar</button>
+          <button class="btn btn-primary btn-sm" id="btnImprimir"><i class="fas fa-print me-1"></i>Imprimir / Salvar PDF</button>
+          <button class="btn btn-teal btn-sm" id="btnWhats"><i class="fab fa-whatsapp me-1"></i>Enviar no WhatsApp</button>
+        </div>
+      </div>
+      <div class="doc-viewer" id="docViewer"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Área usada só pela impressão -->
+<div id="docPrint"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script>
+/* ══════════════════════════════════════════════════════════════════
+   ►►►  COLE AQUI AS CREDENCIAIS DO SUPABASE  ◄◄◄
+
+   1. No painel do Supabase, clique no botão "Connect" (topo da tela)
+      OU vá em Settings → Data API / API Keys.
+   2. Copie a Project URL e cole entre as aspas de SUPABASE_URL.
+   3. Copie a chave pública (anon / publishable) e cole entre as
+      aspas de SUPABASE_KEY.
+   4. Salve o arquivo e recarregue a página. Pronto.
+
+   Deixando as duas linhas vazias (''), o site abre a tela de
+   configuração para digitar os valores na mão.
+   ══════════════════════════════════════════════════════════════════ */
+
+const SUPABASE_URL = '';
+const SUPABASE_KEY = '';
+
+/* ══════════════════════════════════════════════════════════════════
+   Daqui para baixo não precisa mexer em nada.
+   ══════════════════════════════════════════════════════════════════ */
+
+(() => {
+'use strict';
+
+/* ============ Utilitários ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function normalizarData(v){
+  if(!v) return null;
+  if(typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0,10);
+  const d = new Date(v); return isNaN(d) ? null : d.toISOString().slice(0,10);
+}
+const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const fmtData = iso => { const [a,m,d] = String(iso).split('-'); return `${d}/${m}/${a}`; };
+const addDias = (iso,n) => { const b = normalizarData(iso); return b ? new Date(Date.parse(b)+n*864e5).toISOString().slice(0,10) : null; };
+const diasEntre = (i,f) => Math.round((Date.parse(f)-Date.parse(i))/864e5)+1;
+const fmtHora = h => String(h||'').slice(0,5);
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const porExtenso = iso => { const [a,m,d] = iso.split('-'); return `${Number(d)} de ${MESES[Number(m)-1]} de ${a}`; };
+const fmtPeriodo = a => a.dataInicio === a.dataFim ? fmtData(a.dataInicio) : `${fmtData(a.dataInicio)} a ${fmtData(a.dataFim)}`;
+const cobre = (a,de,ate) => a.dataInicio <= ate && a.dataFim >= de;
+const agoraHHMM = () => new Date().toTimeString().slice(0,5);
+
+function statusDe(a){
+  const hoje = hojeISO();
+  if (a.dataFim < hoje) return 'encerrado';
+  if (a.dataInicio > hoje) return 'agendado';
+  const agora = agoraHHMM();
+  if (agora < a.horaInicio) return 'agendado';
+  if (agora > a.horaFim && a.dataFim === hoje) return 'encerrado';
+  return 'andamento';
+}
+const LABEL = { andamento:'Em andamento', agendado:'Agendado', encerrado:'Encerrado' };
+
+function showToast(msg, tipo='success'){
+  const t = document.createElement('div');
+  t.className = 'custom-toast';
+  t.style.borderLeftColor = tipo === 'danger' ? 'var(--danger)' : 'var(--teal)';
+  t.innerHTML = `<i class="fas fa-${tipo==='success'?'circle-check':'circle-exclamation'}"></i><span>${esc(msg)}</span>`;
+  $('#toastContainer').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); t.addEventListener('animationend', () => t.remove()); }, 3800);
+}
+
+/* CPF: máscara + dígitos verificadores */
+const maskCPF = v => v.replace(/\D/g,'').slice(0,11)
+  .replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+function cpfValido(cpf){
+  const n = String(cpf).replace(/\D/g,'');
+  if (n.length !== 11 || /^(\d)\1{10}$/.test(n)) return false;
+  const dv = base => { let s = 0; for (let i=0;i<base.length;i++) s += +base[i]*(base.length+1-i);
+    const r = (s*10)%11; return r === 10 ? 0 : r; };
+  return dv(n.slice(0,9)) === +n[9] && dv(n.slice(0,10)) === +n[10];
+}
+
+/* ============ Supabase / modo demo ============ */
+let sb = null;
+let DEMO = false;
+let usuario = null;           // { nome, papel, emite, email }
+let lista = [];
+
+const store = (() => {
+  let ok = true;
+  try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); } catch { ok = false; }
+  const mem = {};
+  return {
+    get: k => { try { return ok ? localStorage.getItem(k) : (mem[k] ?? null); } catch { return mem[k] ?? null; } },
+    set: (k,v) => { try { ok ? localStorage.setItem(k,v) : (mem[k]=v); } catch { mem[k]=v; } },
+    del: k => { try { ok ? localStorage.removeItem(k) : delete mem[k]; } catch { delete mem[k]; } }
+  };
+})();
+
+const USUARIOS_DEMO = [
+  { email:'admin@shopping.com.br',    senha:'admin123',    nome:'Gerência',           papel:'Gerência',  emite:true },
+  { email:'portaria@shopping.com.br', senha:'portaria123', nome:'Portaria/Segurança', papel:'Portaria',  emite:false }
+];
+
+const CFG_FIXA = !!(SUPABASE_URL.trim() && SUPABASE_KEY.trim());
+
+function initSupabase(){
+  // Prioridade: credenciais coladas no topo do arquivo; senão, as salvas no aparelho
+  const url = CFG_FIXA ? SUPABASE_URL.trim().replace(/\/+$/,'') : store.get('sb_url');
+  const key = CFG_FIXA ? SUPABASE_KEY.trim()                    : store.get('sb_key');
+  if (!url || !key) return false;
+  try { sb = window.supabase.createClient(url, key); return true; }
+  catch { return false; }
+}
+
+function mostrarPagina(id){
+  $$('.page').forEach(p => p.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+/* ---- Configuração ---- */
+$('#btnCfgSalvar').addEventListener('click', async () => {
+  const url = $('#cfgUrl').value.trim().replace(/\/+$/,'');
+  const key = $('#cfgKey').value.trim();
+  const erro = $('#cfgErro');
+  erro.classList.add('d-none');
+  if (!url || !key){ erro.textContent = 'Preencha a URL e a chave.'; erro.classList.remove('d-none'); return; }
+  try {
+    const teste = window.supabase.createClient(url, key);
+    const { error } = await teste.from('autorizacoes').select('id').limit(1);
+    if (error && error.code !== 'PGRST116') throw new Error(error.message);
+    store.set('sb_url', url); store.set('sb_key', key); store.del('modo_demo');
+    sb = teste; DEMO = false;
+    prepararLogin();
+    showToast('Banco de dados conectado.');
+  } catch (e) {
+    erro.textContent = 'Não foi possível conectar: ' + (e.message || 'verifique a URL e a chave, e se o script SQL foi executado.');
+    erro.classList.remove('d-none');
+  }
+});
+
+$('#btnDemo').addEventListener('click', () => {
+  DEMO = true; sb = null; store.set('modo_demo','1');
+  prepararLogin();
+});
+
+$('#btnReconfig').addEventListener('click', () => {
+  store.del('sb_url'); store.del('sb_key'); store.del('modo_demo');
+  mostrarPagina('#cfgPage');
+});
+
+function prepararLogin(){
+  mostrarPagina('#loginPage');
+  $('#dbBadgeOk').classList.toggle('d-none', DEMO);
+  $('#dbBadgeDemo').classList.toggle('d-none', !DEMO);
+  $('#dicaDemo').classList.toggle('d-none', !DEMO);
+  // Google e cadastro só fazem sentido com banco
+  $('#btnGoogle').style.display = DEMO ? 'none' : '';
+  $('#btnGoogle2').style.display = DEMO ? 'none' : '';
+}
+
+/* ---- Abas Entrar / Criar conta ---- */
+function abrirAba(aba){
+  $$('#authTabs button').forEach(b => b.classList.toggle('active', b.dataset.aba === aba));
+  $('#loginForm').classList.toggle('d-none', aba !== 'entrar');
+  $('#signupForm').classList.toggle('d-none', aba !== 'cadastro');
+  $('#recForm').classList.add('d-none');
+  $('#novaSenhaForm').classList.add('d-none');
+  $('#authTabs').style.display = '';
+}
+$('#authTabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-aba]'); if (!b) return;
+  if (b.dataset.aba === 'cadastro' && DEMO){ showToast('Cadastro requer banco de dados conectado.','danger'); return; }
+  abrirAba(b.dataset.aba);
+});
+
+$('#btnEsqueci').addEventListener('click', () => {
+  if (DEMO){ showToast('No modo demonstração a senha é fixa (veja abaixo do botão Entrar).','danger'); return; }
+  $('#loginForm').classList.add('d-none');
+  $('#signupForm').classList.add('d-none');
+  $('#recForm').classList.remove('d-none');
+  $('#authTabs').style.display = 'none';
+});
+$('#btnVoltarLogin').addEventListener('click', () => abrirAba('entrar'));
+
+/* ---- Entrar ---- */
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#loginEmail').value.trim().toLowerCase();
+  const senha = $('#loginSenha').value;
+  const erro = $('#loginErro');
+  erro.classList.add('d-none');
+
+  if (DEMO){
+    const u = USUARIOS_DEMO.find(u => u.email === email && u.senha === senha);
+    if (!u){ erro.textContent = 'E-mail ou senha incorretos.'; erro.classList.remove('d-none'); return; }
+    usuario = { ...u };
+    return entrarNoApp();
+  }
+
+  const btn = $('#btnEntrar');
+  btn.disabled = true; btn.textContent = 'Entrando…';
+  try {
+    const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+    if (error) throw error;
+    await carregarPerfilEntrar(email);
+  } catch (err) {
+    erro.textContent = traduzErroAuth(err.message);
+    erro.classList.remove('d-none');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Entrar';
+  }
+});
+
+function traduzErroAuth(m){
+  const s = String(m || '');
+  if (/invalid login credentials/i.test(s)) return 'E-mail ou senha incorretos.';
+  if (/email not confirmed/i.test(s)) return 'E-mail ainda não confirmado. Verifique sua caixa de entrada.';
+  if (/user already registered/i.test(s)) return 'Este e-mail já possui cadastro. Use a aba Entrar.';
+  if (/at least 6/i.test(s)) return 'A senha precisa ter no mínimo 6 caracteres.';
+  if (/rate limit/i.test(s)) return 'Muitas tentativas. Aguarde um instante e tente de novo.';
+  return 'Erro: ' + s;
+}
+
+async function carregarPerfilEntrar(email){
+  const { data: sess } = await sb.auth.getUser();
+  const user = sess?.user;
+  if (!user) throw new Error('Sessão não encontrada.');
+  let { data: perfil } = await sb.from('perfis').select('*').eq('id', user.id).maybeSingle();
+  if (!perfil){
+    // fallback: trigger não instalado — cria o perfil pelo cliente
+    const nome = user.user_metadata?.nome || user.user_metadata?.full_name || email.split('@')[0];
+    const ins = await sb.from('perfis').insert({ id: user.id, nome, papel: 'Portaria', emite: false }).select().maybeSingle();
+    perfil = ins.data || { nome, papel: 'Portaria', emite: false };
+  }
+  usuario = { nome: perfil.nome, papel: perfil.papel, emite: !!perfil.emite, email: user.email };
+  await entrarNoApp();
+}
+
+/* ---- Criar conta ---- */
+$('#signupForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const nome = $('#supNome').value.trim();
+  const email = $('#supEmail').value.trim().toLowerCase();
+  const s1 = $('#supSenha').value, s2 = $('#supSenha2').value;
+  const erro = $('#supErro'), ok = $('#supOk');
+  erro.classList.add('d-none'); ok.classList.add('d-none');
+  if (!nome || !email || !s1){ erro.textContent = 'Preencha nome, e-mail e senha.'; erro.classList.remove('d-none'); return; }
+  if (s1.length < 6){ erro.textContent = 'A senha precisa ter no mínimo 6 caracteres.'; erro.classList.remove('d-none'); return; }
+  if (s1 !== s2){ erro.textContent = 'As senhas não conferem.'; erro.classList.remove('d-none'); return; }
+
+  const btn = $('#btnCadastrar');
+  btn.disabled = true; btn.textContent = 'Criando conta…';
+  try {
+    const { data, error } = await sb.auth.signUp({
+      email, password: s1,
+      options: { data: { nome }, emailRedirectTo: location.origin + location.pathname }
+    });
+    if (error) throw error;
+    if (data.session){
+      await carregarPerfilEntrar(email);
+    } else {
+      ok.textContent = 'Conta criada! Enviamos um e-mail de confirmação para ' + email + '. Confirme e depois faça login.';
+      ok.classList.remove('d-none');
+    }
+  } catch (err) {
+    erro.textContent = traduzErroAuth(err.message);
+    erro.classList.remove('d-none');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Criar conta';
+  }
+});
+
+/* ---- Google ---- */
+async function loginGoogle(){
+  if (DEMO || !sb) return;
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + location.pathname }
+  });
+  if (error) showToast('Erro no login Google: ' + error.message, 'danger');
+}
+$('#btnGoogle').addEventListener('click', loginGoogle);
+$('#btnGoogle2').addEventListener('click', loginGoogle);
+
+/* ---- Recuperação de senha ---- */
+$('#recForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#recEmail').value.trim().toLowerCase();
+  const erro = $('#recErro'), ok = $('#recOk');
+  erro.classList.add('d-none'); ok.classList.add('d-none');
+  if (!email){ erro.textContent = 'Informe o e-mail.'; erro.classList.remove('d-none'); return; }
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    if (error) throw error;
+    ok.textContent = 'Link enviado para ' + email + '. Abra o e-mail e clique no link para criar a nova senha.';
+    ok.classList.remove('d-none');
+  } catch (err) {
+    erro.textContent = traduzErroAuth(err.message);
+    erro.classList.remove('d-none');
+  }
+});
+
+$('#novaSenhaForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const s1 = $('#npSenha').value, s2 = $('#npSenha2').value;
+  const erro = $('#npErro');
+  erro.classList.add('d-none');
+  if (s1.length < 6){ erro.textContent = 'A senha precisa ter no mínimo 6 caracteres.'; erro.classList.remove('d-none'); return; }
+  if (s1 !== s2){ erro.textContent = 'As senhas não conferem.'; erro.classList.remove('d-none'); return; }
+  try {
+    const { error } = await sb.auth.updateUser({ password: s1 });
+    if (error) throw error;
+    showToast('Senha alterada com sucesso.');
+    const { data } = await sb.auth.getUser();
+    if (data?.user) await carregarPerfilEntrar(data.user.email);
+  } catch (err) {
+    erro.textContent = traduzErroAuth(err.message);
+    erro.classList.remove('d-none');
+  }
+});
+
+/* ---- Sair ---- */
+$('#btnSair').addEventListener('click', async () => {
+  if (sb && !DEMO) await sb.auth.signOut();
+  location.reload();
+});
+
+/* ============ Dados (Supabase ↔ app) ============ */
+const KEY = 'autorizacoes';
+
+function dbParaLocal(d){
+  return {
+    id: d.id, numero: d.numero, ano: d.ano,
+    lojista: d.lojista, cpf: d.cpf || '', loja: d.loja, servico: d.servico,
+    dataInicio: normalizarData(d.data_inicio), dataFim: normalizarData(d.data_fim),
+    horaInicio: fmtHora(d.hora_inicio), horaFim: fmtHora(d.hora_fim),
+    ajudantes: Array.isArray(d.ajudantes) ? d.ajudantes : [],
+    emitidoPor: d.emitido_por || '', criadoEm: d.criado_em
+  };
+}
+
+async function carregarLista(){
+  if (DEMO){
+    try { lista = JSON.parse(store.get(KEY) || '[]'); if (!Array.isArray(lista)) lista = []; } catch { lista = []; }
+    lista = lista.filter(a => a && typeof a === 'object').map(a => ({
+      ...a,
+      id: a.id ?? Date.now()+Math.random(),
+      dataInicio: normalizarData(a.dataInicio) || hojeISO(),
+      dataFim: normalizarData(a.dataFim) || normalizarData(a.dataInicio) || hojeISO(),
+      horaInicio: fmtHora(a.horaInicio) || '08:00',
+      horaFim: fmtHora(a.horaFim) || '18:00',
+      ajudantes: Array.isArray(a.ajudantes) ? a.ajudantes : []
+    }));
+    return;
+  }
+  const { data, error } = await sb.from('autorizacoes').select('*').order('criado_em', { ascending:false });
+  if (error){ showToast('Erro ao carregar autorizações: ' + error.message, 'danger'); lista = []; return; }
+  lista = (data || []).map(dbParaLocal);
+}
+const salvarDemo = () => { if (DEMO) store.set(KEY, JSON.stringify(lista)); };
+
+const anoAtual = new Date().getFullYear();
+const proximoNumero = () => Math.max(0, ...lista.filter(a => a.ano === anoAtual).map(a => Number(a.numero)||0)) + 1;
+
+/* ============ Entrar no app ============ */
+async function entrarNoApp(){
+  $('#usuarioAtivo').textContent = `${usuario.nome} • ${usuario.papel}`;
+  $$('[data-gerencia]').forEach(el => el.classList.toggle('d-none', !usuario.emite));
+  await carregarLista();
+  mostrarPagina('#appPage');
+  navegar(location.hash.slice(1) || 'hoje');
+  showToast(`Bem-vindo, ${usuario.nome}.`);
+}
+
+/* ============ Navegação ============ */
+function navegar(pagina){
+  const alvo = $(`#section-${pagina}`) ? pagina : 'hoje';
+  if (alvo === 'nova' && usuario && !usuario.emite) { showToast('Somente a Gerência emite autorizações.','danger'); return navegar('hoje'); }
+  $$('.content-section').forEach(s => s.classList.add('d-none'));
+  $(`#section-${alvo}`).classList.remove('d-none');
+  $$('#mainNav .nav-link').forEach(a => a.classList.toggle('active', a.dataset.page === alvo));
+  fecharMenu();
+  window.scrollTo(0,0);
+  if (alvo === 'hoje') renderHoje();
+  if (alvo === 'lista') renderTabela();
+  if (alvo === 'calendario'){ renderCalendario(); setTimeout(() => calendario?.updateSize(), 60); }
+  if (alvo === 'nova') $('#fNumero').value = proximoNumero();
+}
+$('#mainNav').addEventListener('click', e => {
+  const a = e.target.closest('[data-page]'); if(!a) return;
+  e.preventDefault(); location.hash = a.dataset.page; navegar(a.dataset.page);
+});
+window.addEventListener('hashchange', () => { if ($('#appPage').classList.contains('active')) navegar(location.hash.slice(1)); });
+
+/* ============ Menu mobile ============ */
+$('#btnMenu').addEventListener('click', () => {
+  $('#sidebar').classList.add('open');
+  const b = document.createElement('div'); b.className='backdrop'; b.id='backdrop';
+  b.addEventListener('click', fecharMenu); document.body.appendChild(b);
+});
+function fecharMenu(){ $('#sidebar').classList.remove('open'); $('#backdrop')?.remove(); }
+
+/* ============ Formulário ============ */
+const inicio = $('#fDataInicio'), fim = $('#fDataFim'), hint = $('#periodoHint');
+$('#fAno').textContent = '/' + anoAtual;
+$('#anoKpi').textContent = anoAtual;
+
+$('#fCpf').addEventListener('input', e => {
+  e.target.value = maskCPF(e.target.value);
+  e.target.classList.remove('is-invalid');
+  $('#cpfAviso').classList.add('d-none');
+});
+$('#fCpf').addEventListener('blur', e => {
+  const v = e.target.value.trim();
+  $('#cpfAviso').classList.toggle('d-none', !v || cpfValido(v));
+});
+
+function addAjudante(nome='', doc=''){
+  const row = document.createElement('div');
+  row.className = 'ajudante-row';
+  row.innerHTML = `<input type="text" class="form-control aj-nome" placeholder="Nome do ajudante" value="${esc(nome)}">
+    <input type="text" class="form-control aj-doc" placeholder="Documento de identificação" value="${esc(doc)}">
+    <button type="button" class="btn btn-outline-danger btn-sm" aria-label="Remover ajudante"><i class="fas fa-xmark"></i></button>`;
+  row.querySelector('button').addEventListener('click', () => row.remove());
+  $('#ajudantesLista').appendChild(row);
+}
+$('#btnAddAjudante').addEventListener('click', () => addAjudante());
+
+function resetDatas(){ inicio.value = hojeISO(); fim.value = hojeISO(); atualizarPeriodo(); }
+
+function atualizarPeriodo(){
+  fim.min = inicio.value || '';
+  if (inicio.value && (!fim.value || fim.value < inicio.value)) fim.value = inicio.value;
+  if (!inicio.value || !fim.value){ hint.textContent = 'Escolha o período do serviço.'; return; }
+  const dias = diasEntre(inicio.value, fim.value);
+  const hi = fmtHora($('#fHoraInicio').value), hf = fmtHora($('#fHoraFim').value);
+  hint.innerHTML = dias === 1
+    ? `<strong>1 dia</strong> — ${fmtData(inicio.value)}, das ${hi}h às ${hf}h.`
+    : `<strong>${dias} dias</strong> — de ${fmtData(inicio.value)} a ${fmtData(fim.value)}, das ${hi}h às ${hf}h em cada dia. Todos ficam marcados no calendário.`;
+  checarConflito();
+}
+[inicio, fim, $('#fHoraInicio'), $('#fHoraFim')].forEach(el => el.addEventListener('change', atualizarPeriodo));
+
+function checarConflito(){
+  const loja = $('#fLoja').value.trim();
+  const box = $('#conflitoBox');
+  if (!loja || !inicio.value || !fim.value) return box.classList.add('d-none');
+  const chocam = lista.filter(a => a.loja === loja && cobre(a, inicio.value, fim.value));
+  if (!chocam.length) return box.classList.add('d-none');
+  box.classList.remove('d-none');
+  $('#conflitoTexto').innerHTML = `<i class="fas fa-triangle-exclamation me-1"></i>A loja ${esc(loja)} já tem ${chocam.length} autorização(ões) neste período: `
+    + chocam.map(a => `nº ${a.numero}/${a.ano} (${fmtPeriodo(a)})`).join(', ') + '. Você ainda pode emitir, é só um aviso.';
+}
+$('#fLoja').addEventListener('input', checarConflito);
+
+$('#formAuth').addEventListener('submit', async e => {
+  e.preventDefault();
+  const obrig = [$('#fNumero'), $('#fNomeLojista'), $('#fLoja'), $('#fServico'), inicio, fim, $('#fHoraInicio'), $('#fHoraFim')];
+  let valido = true;
+  obrig.forEach(c => { const vazio = !c.value.trim(); c.classList.toggle('is-invalid', vazio); if (vazio) valido = false; });
+  if (!valido){ showToast('Preencha os campos obrigatórios.','danger'); obrig.find(c => !c.value.trim()).focus(); return; }
+
+  const cpf = $('#fCpf').value.trim();
+  if (cpf && !cpfValido(cpf)) showToast('Atenção: os dígitos do CPF não conferem. A autorização foi emitida mesmo assim.','danger');
+
+  if (fim.value < inicio.value){ fim.classList.add('is-invalid'); showToast('O fim não pode ser antes do início.','danger'); return; }
+  if ($('#fHoraFim').value <= $('#fHoraInicio').value){ $('#fHoraFim').classList.add('is-invalid'); showToast('O horário final deve ser depois do inicial.','danger'); return; }
+
+  const numero = Number($('#fNumero').value);
+  if (lista.some(a => a.numero === numero && a.ano === anoAtual)){
+    $('#fNumero').classList.add('is-invalid'); showToast(`Já existe a solicitação nº ${numero}/${anoAtual}.`,'danger'); return;
+  }
+
+  const auth = {
+    numero, ano: anoAtual,
+    lojista: $('#fNomeLojista').value.trim(), cpf,
+    loja: $('#fLoja').value.trim(), servico: $('#fServico').value.trim(),
+    dataInicio: inicio.value, dataFim: fim.value,
+    horaInicio: fmtHora($('#fHoraInicio').value), horaFim: fmtHora($('#fHoraFim').value),
+    ajudantes: [...$('#ajudantesLista').children].map(r => ({
+      nome: r.querySelector('.aj-nome').value.trim(), doc: r.querySelector('.aj-doc').value.trim()
+    })).filter(x => x.nome),
+    emitidoPor: usuario?.nome || '', criadoEm: new Date().toISOString()
+  };
+
+  const btn = $('#btnEmitir');
+  btn.disabled = true;
+
+  if (DEMO){
+    auth.id = Date.now();
+    lista.push(auth); salvarDemo();
+    finalizarEmissao(auth, e.target, obrig);
+    btn.disabled = false;
+    return;
+  }
+
+  try {
+    const { data, error } = await sb.from('autorizacoes').insert({
+      numero: auth.numero, ano: auth.ano, lojista: auth.lojista, cpf: auth.cpf,
+      loja: auth.loja, servico: auth.servico,
+      data_inicio: auth.dataInicio, data_fim: auth.dataFim,
+      hora_inicio: auth.horaInicio, hora_fim: auth.horaFim,
+      ajudantes: auth.ajudantes, emitido_por: auth.emitidoPor
+    }).select().single();
+    if (error){
+      if (String(error.code) === '23505'){ showToast(`Já existe a solicitação nº ${numero}/${anoAtual} no banco.`,'danger'); }
+      else if (String(error.code) === '42501'){ showToast('Seu perfil não tem permissão para emitir. Peça à Gerência para liberar seu usuário.','danger'); }
+      else showToast('Erro ao salvar no banco: ' + error.message, 'danger');
+      return;
+    }
+    auth.id = data.id;
+    lista.unshift(auth);
+    finalizarEmissao(auth, e.target, obrig);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function finalizarEmissao(auth, form, obrig){
+  form.reset();
+  $('#ajudantesLista').innerHTML = '';
+  $('#fHoraInicio').value = '15:00'; $('#fHoraFim').value = '20:00';
+  $('#fNumero').value = proximoNumero();
+  obrig.forEach(c => c.classList.remove('is-invalid'));
+  $('#conflitoBox').classList.add('d-none');
+  resetDatas();
+  renderCalendario();
+  showToast(`Autorização nº ${auth.numero}/${auth.ano} emitida.`);
+  abrirDoc(auth.id);
+}
+
+/* ============ Quadro de hoje ============ */
+function renderHoje(){
+  const hoje = hojeISO();
+  const termo = $('#buscaHoje').value.trim().toLowerCase();
+  const doDia = lista
+    .filter(a => cobre(a, hoje, hoje))
+    .filter(a => !termo || [a.loja,a.lojista,a.servico,a.numero].join(' ').toLowerCase().includes(termo))
+    .sort((a,b) => a.horaInicio.localeCompare(b.horaInicio));
+
+  $('#hojeData').textContent = porExtenso(hoje);
+  $('#countHoje').textContent = lista.filter(a => cobre(a, hoje, hoje)).length;
+
+  $('#boardHoje').innerHTML = doDia.map(a => {
+    const st = statusDe(a);
+    const dia = diasEntre(a.dataInicio, a.dataFim);
+    const diaAtual = diasEntre(a.dataInicio, hoje);
+    const mins = h => +h.slice(0,2)*60 + +h.slice(3,5);
+    const prog = Math.min(100, Math.max(0, (mins(agoraHHMM())-mins(a.horaInicio)) / (mins(a.horaFim)-mins(a.horaInicio)) * 100));
+    return `<article class="auth-card ${st}">
+      <div class="auth-top">
+        <div class="loja-tag"><span>Loja</span>${esc(a.loja)}</div>
+        <div class="text-end">
+          <span class="pill ${st}">${LABEL[st]}</span>
+          <div class="protocolo mt-1" style="font-size:.72rem;color:var(--muted)">Nº ${esc(a.numero)}/${esc(a.ano)}</div>
+        </div>
+      </div>
+      <div class="auth-servico">${esc(a.servico)}</div>
+      <div class="auth-meta">
+        <div><i class="fas fa-user"></i> ${esc(a.lojista)}</div>
+        <div><i class="fas fa-clock"></i> ${esc(a.horaInicio)}h às ${esc(a.horaFim)}h</div>
+        ${dia > 1 ? `<div><i class="fas fa-calendar-day"></i> Dia ${diaAtual} de ${dia} (${fmtPeriodo(a)})</div>` : ''}
+        ${a.ajudantes.length ? `<div><i class="fas fa-users"></i> ${a.ajudantes.length} ajudante(s): ${esc(a.ajudantes.map(x=>x.nome).join(', '))}</div>` : ''}
+      </div>
+      <div class="faixa"><i style="left:0;width:${st==='andamento'?prog:(st==='encerrado'?100:0)}%"></i></div>
+      <div class="faixa-label"><span>${esc(a.horaInicio)}</span><span>${esc(a.horaFim)}</span></div>
+      <div class="auth-acoes">
+        <button class="btn btn-sm btn-outline-secondary flex-fill" data-doc="${a.id}"><i class="fas fa-file-lines me-1"></i>Documento</button>
+        <button class="btn btn-sm btn-outline-success flex-fill" data-whats="${a.id}"><i class="fab fa-whatsapp me-1"></i>Enviar</button>
+      </div>
+    </article>`;
+  }).join('');
+
+  $('#hojeVazio').classList.toggle('d-none', doDia.length > 0);
+  $('#hojeVazio').innerHTML = lista.filter(a => cobre(a,hoje,hoje)).length
+    ? '<i class="fas fa-magnifying-glass"></i>Nenhum resultado para essa busca.'
+    : '<i class="fas fa-mug-hot"></i>Nenhuma autorização vigente hoje.';
+}
+$('#buscaHoje').addEventListener('input', renderHoje);
+
+/* ============ Arquivo ============ */
+let filtro = 'todas';
+$$('.chip').forEach(c => c.addEventListener('click', () => {
+  $$('.chip').forEach(x => x.classList.remove('active')); c.classList.add('active');
+  filtro = c.dataset.filtro; renderTabela();
+}));
+
+function renderTabela(){
+  const hoje = hojeISO();
+  const termo = $('#busca').value.trim().toLowerCase();
+  const filtrada = lista
+    .filter(a => {
+      if (filtro === 'vigentes')   return cobre(a, hoje, hoje);
+      if (filtro === 'futuras')    return a.dataInicio > hoje;
+      if (filtro === 'encerradas') return a.dataFim < hoje;
+      return true;
+    })
+    .filter(a => !termo || [a.numero,a.loja,a.lojista,a.servico].join(' ').toLowerCase().includes(termo))
+    .sort((a,b) => b.dataInicio.localeCompare(a.dataInicio) || (b.numero||0)-(a.numero||0));
+
+  $('#tabelaAuth').innerHTML = filtrada.map(a => {
+    const st = statusDe(a), dias = diasEntre(a.dataInicio, a.dataFim);
+    return `<tr>
+      <td class="protocolo text-nowrap">${esc(a.numero)}<small class="text-muted">/${esc(a.ano)}</small></td>
+      <td class="text-nowrap">${fmtPeriodo(a)}${dias>1?`<br><span class="pill ${st}">${dias} dias</span>`:''}</td>
+      <td class="protocolo text-nowrap" style="font-size:.8rem">${esc(a.horaInicio)}–${esc(a.horaFim)}</td>
+      <td><strong>${esc(a.loja)}</strong></td>
+      <td>${esc(a.lojista)}</td>
+      <td class="small text-muted">${esc(a.servico)}</td>
+      <td class="text-end text-nowrap">
+        <button class="btn btn-sm btn-outline-secondary" data-doc="${a.id}" title="Abrir documento"><i class="fas fa-file-lines"></i></button>
+        <button class="btn btn-sm btn-outline-success" data-whats="${a.id}" title="Enviar no WhatsApp"><i class="fab fa-whatsapp"></i></button>
+        ${usuario?.emite ? `<button class="btn btn-sm btn-outline-danger" data-excluir="${a.id}" title="Excluir"><i class="fas fa-trash"></i></button>` : ''}
+      </td></tr>`;
+  }).join('');
+
+  $('#listaVazia').classList.toggle('d-none', filtrada.length > 0);
+  $('#listaVazia').innerHTML = lista.length
+    ? '<i class="fas fa-magnifying-glass"></i>Nenhuma autorização com esses filtros.'
+    : '<i class="fas fa-folder-open"></i>Nenhuma autorização emitida ainda.';
+}
+$('#busca').addEventListener('input', renderTabela);
+
+/* ============ Ações delegadas ============ */
+document.addEventListener('click', async e => {
+  const doc = e.target.closest('[data-doc]');
+  if (doc) return abrirDoc(doc.dataset.doc);
+
+  const wa = e.target.closest('[data-whats]');
+  if (wa) return enviarWhats(wa.dataset.whats);
+
+  const del = e.target.closest('[data-excluir]');
+  if (del){
+    const a = lista.find(x => String(x.id) === String(del.dataset.excluir));
+    if (!a || !confirm(`Excluir a autorização nº ${a.numero}/${a.ano} (loja ${a.loja})?`)) return;
+    if (!DEMO){
+      const { error } = await sb.from('autorizacoes').delete().eq('id', a.id);
+      if (error){ showToast('Erro ao excluir: ' + error.message, 'danger'); return; }
+    }
+    lista = lista.filter(x => String(x.id) !== String(a.id)); salvarDemo();
+    renderTabela(); renderHoje(); renderCalendario();
+    showToast('Autorização excluída.');
+  }
+});
+
+/* ============ Documento — modelo oficial PREVMOC ============ */
+const OBSERVACOES = [
+  'O lojista ou permissionário deverá acompanhar a execução de todo o trabalho realizado;',
+  'A loja deverá permanecer aberta durante a execução do serviço;',
+  'Não é permitida a instalação de aparelhos de ar condicionado;',
+  'Não é permitida o corte ou levantamento de paredes, a união ou separação de lojas;',
+  'Não é permitida qualquer tipo de alteração na estrutura do prédio;',
+  'É responsabilidade do Lojista/permissionário a limpeza completa do local de realização do serviço.'
+];
+const cabecalho = () => `<div class="folha-head">
+  <div class="folha-logo">PREVMOC<small>Instituto Municipal de Previdência dos<br>Servidores Públicos de Montes Claros</small></div>
+</div>`;
+const rodape = () => `<div class="folha-foot">
+  Rua Viúva Francisco Ribeiro, 150 – Centro, 39400-114 Montes Claros – MG<br>
+  Geral: (38) 2211-3880 / Perícia: (38) 2211-3896 &nbsp;·&nbsp; https://prevmoc.mg.gov.br<br>
+  facebook.com/prevmoc &nbsp;·&nbsp; @prevmoc</div>`;
+const caixaObs = () => `<div class="obs-box"><h4>OBSERVAÇÕES:</h4><ul>${OBSERVACOES.map(o => `<li>- ${o}</li>`).join('')}</ul></div>`;
+
+function textoDias(a){
+  const dias = diasEntre(a.dataInicio, a.dataFim);
+  return dias === 1 ? `no dia <b>${fmtData(a.dataInicio)}</b>`
+                    : `nos dias <b>${fmtData(a.dataInicio)} a ${fmtData(a.dataFim)}</b>`;
+}
+
+function montarDoc(a){
+  const dataDoc = porExtenso(a.criadoEm ? normalizarData(a.criadoEm) : a.dataInicio);
+  const ajudantes = a.ajudantes.length
+    ? `<p>Número de ajudantes: <b>${a.ajudantes.length}</b></p>
+       ${a.ajudantes.map(x => `<p style="margin-bottom:1.5mm">Nome: <b>${esc(x.nome)}</b> – Doc. Identificação: <b>${esc(x.doc)}</b></p>`).join('')}`
+    : '<p>Número de ajudantes: <b>0</b></p>';
+
+  return `
+  <div class="folha">
+    ${cabecalho()}
+    <h3 class="folha-titulo">SOLICITAÇÃO DE AUTORIZAÇÃO E<br>TERMO DE COMPROMISSO</h3>
+    <p><b>SOLICITAÇÃO N° ${esc(a.numero)}/${esc(a.ano)}</b></p>
+    <br>
+    <p>Eu, <b>${esc(a.lojista)}</b> portador (a) da identidade CPF: <b>${esc(a.cpf || '____________________')}</b>, permissionário (a) / responsável pela (s) loja (s) N°: <b>${esc(a.loja)}</b>.</p>
+    <p>Solicito uma autorização para <b>${esc(a.servico)}</b> ${textoDias(a)}, no horário de <b>${esc(a.horaInicio)}h</b> às <b>${esc(a.horaFim)}h</b>.</p>
+    <br>
+    ${ajudantes}
+    ${caixaObs()}
+    <p style="margin-top:9mm">Montes Claros/MG, ${dataDoc}.</p>
+    ${rodape()}
+  </div>
+  <div class="folha">
+    ${cabecalho()}
+    <h3 class="folha-titulo">AUTORIZAÇÃO</h3>
+    <br>
+    <p>Autorizo o Permissionário/Lojistas <b>${esc(a.lojista)}</b>, responsável pela loja nº <b>${esc(a.loja)}</b>, a realizar o serviço de acordo com as condições descritas na solicitação nº <b>${esc(a.numero)}/${esc(a.ano)}</b>.</p>
+    ${caixaObs()}
+    <p style="margin-top:11mm">Montes Claros/MG, ${dataDoc}.</p>
+    <div class="assinatura">
+      <div class="linha"></div>
+      <b>Gerência / Shopping Popular Mario Ribeiro da Silveira</b>
+    </div>
+    ${rodape()}
+  </div>`;
+}
+
+let docAtual = null;
+function abrirDoc(id){
+  const a = lista.find(x => String(x.id) === String(id)); if (!a) return;
+  docAtual = a;
+  $('#docTitulo').innerHTML = `<span class="protocolo">Nº ${esc(a.numero)}/${esc(a.ano)}</span> · Loja ${esc(a.loja)}`;
+  const html = montarDoc(a);
+  $('#docViewer').innerHTML = html;
+  $('#docPrint').innerHTML = html;
+  $$('.content-section').forEach(s => s.classList.add('d-none'));
+  $('#section-doc').classList.remove('d-none');
+  window.scrollTo(0,0);
+}
+$('#btnVoltarDoc').addEventListener('click', () => navegar(location.hash.slice(1) || 'hoje'));
+$('#btnImprimir').addEventListener('click', () => window.print());
+$('#btnWhats').addEventListener('click', () => docAtual && enviarWhats(docAtual.id));
+
+function enviarWhats(id){
+  const a = lista.find(x => String(x.id) === String(id)); if (!a) return;
+  const txt = [
+    `*AUTORIZAÇÃO Nº ${a.numero}/${a.ano}*`,
+    `Shopping Popular Mario Ribeiro da Silveira`,
+    ``,
+    `*Loja:* ${a.loja}`,
+    `*Permissionário:* ${a.lojista}`,
+    `*Serviço:* ${a.servico}`,
+    `*Período:* ${fmtPeriodo(a)}${diasEntre(a.dataInicio,a.dataFim) > 1 ? ` (${diasEntre(a.dataInicio,a.dataFim)} dias)` : ''}`,
+    `*Horário:* ${a.horaInicio}h às ${a.horaFim}h`,
+    a.ajudantes.length ? `*Ajudantes (${a.ajudantes.length}):* ${a.ajudantes.map(x => x.nome).join(', ')}` : `*Ajudantes:* nenhum`,
+    ``,
+    `A loja deve permanecer aberta e o permissionário deve acompanhar todo o serviço.`
+  ].join('\n');
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+}
+
+/* ============ KPIs e calendário ============ */
+function renderKPIs(){
+  const hoje = hojeISO(), limite = addDias(hoje, 7);
+  $('#kpiHoje').textContent   = lista.filter(a => cobre(a, hoje, hoje)).length;
+  $('#kpiSemana').textContent = lista.filter(a => cobre(a, hoje, limite)).length;
+  $('#kpiTotal').textContent  = lista.filter(a => a.ano === anoAtual).length;
+  $('#kpiLojas').textContent  = new Set(lista.map(a => a.loja)).size;
+  $('#countHoje').textContent = lista.filter(a => cobre(a, hoje, hoje)).length;
+}
+
+let calendario = null;
+function renderCalendario(){
+  renderKPIs();
+  const alvo = $('#calendar');
+  if (!alvo) return;
+  const cor = { andamento:'#1a9e8f', agendado:'#0a3d62', encerrado:'#9aabbc' };
+  const eventos = lista.filter(a => a.dataInicio && addDias(a.dataFim,1)).map(a => {
+    const c = cor[statusDe(a)];
+    return { id:String(a.id), title:`${a.horaInicio} · Loja ${a.loja} — ${a.servico}`,
+             start:a.dataInicio, end:addDias(a.dataFim,1), allDay:true, backgroundColor:c, borderColor:c };
+  });
+
+  if (typeof FullCalendar === 'undefined'){
+    alvo.innerHTML = '<p class="text-muted mb-0">O calendário não carregou. Verifique a conexão e recarregue a página.</p>'; return;
+  }
+  try {
+    if (calendario){ calendario.removeAllEvents(); calendario.addEventSource(eventos); return; }
+    calendario = new FullCalendar.Calendar(alvo, {
+      initialView:'dayGridMonth', locale:'pt-br', height:660, firstDay:0,
+      headerToolbar:{ left:'prev,next today', center:'title', right:'dayGridMonth,listMonth' },
+      buttonText:{ today:'Hoje', month:'Mês', list:'Lista' },
+      noEventsText:'Sem autorizações neste período',
+      displayEventTime:false, dayMaxEvents:4,
+      events:eventos,
+      eventClick: info => { info.jsEvent.preventDefault(); abrirDoc(info.event.id); }
+    });
+    calendario.render();
+  } catch (err){
+    console.error('Falha ao montar o calendário:', err);
+    calendario = null;
+    alvo.innerHTML = '<p class="text-muted mb-0">Não foi possível montar o calendário. As autorizações continuam no Arquivo.</p>';
+  }
+}
+
+/* ============ PWA: instalar como app ============ */
+let promptInstalar = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  promptInstalar = e;
+  $('#btnInstalar').classList.remove('d-none');
+});
+$('#btnInstalar').addEventListener('click', async () => {
+  if (promptInstalar){
+    promptInstalar.prompt();
+    const { outcome } = await promptInstalar.userChoice;
+    if (outcome === 'accepted') showToast('App instalado! Procure o ícone na tela inicial.');
+    promptInstalar = null;
+    $('#btnInstalar').classList.add('d-none');
+  } else {
+    alert('Para instalar:\n\niPhone (Safari): toque em Compartilhar → "Adicionar à Tela de Início".\n\nAndroid (Chrome): menu ⋮ → "Adicionar à tela inicial" / "Instalar app".');
+  }
+});
+// Sempre mostra o botão (para dar a instrução no iOS, onde beforeinstallprompt não existe)
+if (!window.matchMedia('(display-mode: standalone)').matches) $('#btnInstalar').classList.remove('d-none');
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW não registrado:', err));
+  });
+}
+
+/* ============ Início ============ */
+resetDatas();
+setInterval(() => { if ($('#section-hoje') && !$('#section-hoje').classList.contains('d-none')) renderHoje(); }, 60000);
+
+(async function init(){
+  const temCfg = initSupabase();
+  if (CFG_FIXA) $('#btnReconfig').classList.add('d-none');
+  if (!CFG_FIXA && store.get('modo_demo') === '1' && !temCfg){ DEMO = true; prepararLogin(); return; }
+  if (!temCfg){ mostrarPagina('#cfgPage'); return; }
+
+  DEMO = false;
+  prepararLogin();
+
+  // Sessão já ativa (volta do Google, link de recuperação ou sessão salva)
+  sb.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'PASSWORD_RECOVERY'){
+      mostrarPagina('#loginPage');
+      $('#loginForm').classList.add('d-none');
+      $('#signupForm').classList.add('d-none');
+      $('#recForm').classList.add('d-none');
+      $('#novaSenhaForm').classList.remove('d-none');
+      $('#authTabs').style.display = 'none';
+      return;
+    }
+    if (event === 'SIGNED_IN' && session && !usuario){
+      try { await carregarPerfilEntrar(session.user.email); }
+      catch (e) { showToast('Erro ao carregar perfil: ' + e.message, 'danger'); }
+    }
+  });
+
+  const { data } = await sb.auth.getSession();
+  if (data?.session && !usuario){
+    try { await carregarPerfilEntrar(data.session.user.email); } catch {}
+  }
+})();
+})();
+</script>
+</body>
+</html>
